@@ -26,6 +26,7 @@ import ResourceCard from '@renderer/components/sider/resource-card'
 import SubStoreCard from '@renderer/components/sider/substore-card'
 import NetworkCard from '@renderer/components/sider/network-card'
 import UsageCard from '@renderer/components/sider/usage-card'
+import ExitIpCard from '@renderer/components/sider/exit-ip-card'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { mergeSiderOrder, SIDER_CARD_ROUTES } from '@renderer/utils/sider'
 import { markInitialContentPartReady } from '@renderer/utils/startup'
@@ -46,7 +47,8 @@ const componentMap: Record<SiderCardKey, React.FC<{ iconOnly?: boolean; expanded
   override: OverrideCard,
   substore: SubStoreCard,
   network: NetworkCard,
-  usage: UsageCard
+  usage: UsageCard,
+  exitIp: ExitIpCard
 }
 
 interface Props {

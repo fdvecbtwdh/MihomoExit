@@ -7,6 +7,12 @@ import type {
   TrafficUsageImportBatch,
   TrafficUsageOverview
 } from '../../../shared/trafficUsage'
+import type {
+  ExitIpPinRequest,
+  ExitIpScanRequest,
+  ExitIpSnapshot,
+  ExitIpUnpinRequest
+} from '../../../shared/exitIp'
 
 function checkIpcError<T>(response: unknown): T {
   if (response && typeof response === 'object' && 'invokeError' in response) {
@@ -284,6 +290,12 @@ interface IpcApi {
   getImageDataURL: (url: string) => Promise<string>
   relaunchApp: () => Promise<void>
   quitApp: () => Promise<void>
+  // Exit IP
+  exitIpSnapshot: () => Promise<ExitIpSnapshot>
+  exitIpScan: (request: ExitIpScanRequest) => Promise<ExitIpSnapshot>
+  exitIpCancelScan: () => Promise<ExitIpSnapshot>
+  exitIpPin: (request: ExitIpPinRequest) => Promise<ExitIpSnapshot>
+  exitIpUnpin: (request: ExitIpUnpinRequest) => Promise<ExitIpSnapshot>
 }
 
 // 使用 Proxy 自动生成 IPC 调用
@@ -482,7 +494,13 @@ export const {
   measureLatency,
   getImageDataURL,
   relaunchApp,
-  quitApp
+  quitApp,
+  // Exit IP
+  exitIpSnapshot,
+  exitIpScan,
+  exitIpCancelScan,
+  exitIpPin,
+  exitIpUnpin
 } = ipc
 
 // platform 需要重命名导出

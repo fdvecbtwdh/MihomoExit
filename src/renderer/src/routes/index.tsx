@@ -4,6 +4,7 @@ import { getSiderCardRoute } from '@renderer/utils/sider'
 import {
   Connections,
   DNS,
+  ExitIp,
   Logs,
   Mihomo,
   NetworkPageComponent,
@@ -94,6 +95,10 @@ const routes = [
   {
     path: '/traffic',
     element: <Traffic />
+  },
+  {
+    path: '/exit-ip',
+    element: <ExitIp />
   },
   {
     path: '/',

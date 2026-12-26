@@ -43,6 +43,9 @@ vi.mock('../utils/safeFile', () => ({
   }
 }))
 vi.mock('../local/service', () => ({ compileLocalRuntime: vi.fn() }))
+vi.mock('../exitIp/pins', () => ({
+  applyExitIpPinsToProfile: async (profile: Record<string, unknown>) => profile
+}))
 vi.mock('./dnsOverrideGuard', () => ({
   evaluateDnsOverrideGuard: () => ({
     controlDns: true,

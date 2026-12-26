@@ -194,7 +194,13 @@ const validInvokeChannels = [
   'measureLatency',
   'getImageDataURL',
   'getAppInfo',
-  'changeLanguage'
+  'changeLanguage',
+  // Exit IP
+  'exitIpSnapshot',
+  'exitIpScan',
+  'exitIpCancelScan',
+  'exitIpPin',
+  'exitIpUnpin'
 ] as const
 
 // 允许的 on/removeListener channels 白名单

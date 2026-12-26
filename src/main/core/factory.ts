@@ -26,6 +26,7 @@ import { createLogger } from '../utils/logger'
 import { decryptAgeContent } from '../utils/age'
 import { DEFAULT_CONTROL_DNS, DEFAULT_CONTROL_SNIFF } from '../../shared/appConfig'
 import { atomicWriteFile } from '../utils/safeFile'
+import { applyExitIpPinsToProfile } from '../exitIp/pins'
 import { normalizeCoreLogLevel } from './coreLog'
 import { evaluateDnsOverrideGuard, type DnsOverrideGuardResult } from './dnsOverrideGuard'
 
@@ -299,12 +300,14 @@ async function generateProfileUnlocked(
   }
   const effectiveLogLevel = normalizeCoreLogLevel(profile['log-level'])
   profile['log-level'] = effectiveLogLevel
-  const nextRuntimeConfigStr = stringify(profile)
+  // 出口 IP 固定：把 exit-ip-pins.json 里的 hosts 合并进最终运行时配置（订阅更新/重载/重启后自动重建）
+  const finalProfile = await applyExitIpPinsToProfile(profile as unknown as Record<string, unknown>)
+  const nextRuntimeConfigStr = stringify(finalProfile)
   const startupLogLevelOverridden =
     options.ensureStartupLogLevel === true && !['info', 'debug'].includes(effectiveLogLevel)
   // 日志解析启动检测需要基础日志；热重载、预览和 Gist 保留用户的实际配置。
   const coreConfigStr = startupLogLevelOverridden
-    ? stringify({ ...profile, 'log-level': 'info' })
+    ? stringify({ ...finalProfile, 'log-level': 'info' })
     : nextRuntimeConfigStr
   if (diffWorkDir && options.outputPath === undefined) {
     await prepareProfileWorkDir(profileId)
@@ -315,7 +318,7 @@ async function generateProfileUnlocked(
     coreConfigStr
   )
   if (options.updateRuntimeConfig !== false) {
-    runtimeConfig = profile
+    runtimeConfig = finalProfile as unknown as IMihomoConfig
     runtimeConfigStr = nextRuntimeConfigStr
   }
   return { profileId, dnsGuard, effectiveLogLevel, startupLogLevelOverridden }

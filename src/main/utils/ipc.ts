@@ -172,6 +172,13 @@ import {
   previewLocalConfig,
   exportLocalConfig
 } from '../local/service'
+import {
+  cancelExitIpScan,
+  getExitIpSnapshot,
+  pinExitIp,
+  scanExitIp,
+  unpinExitIp
+} from '../exitIp/service'
 import { getImageDataURL } from './image'
 import { get as httpGet } from './chromeRequest'
 import { getAppInfo } from './app-info'
@@ -447,7 +454,13 @@ const asyncHandlers: Record<string, AsyncFn> = {
   getAppInfo,
   changeLanguage,
   setTitleBarOverlay,
-  registerShortcut
+  registerShortcut,
+  // Exit IP
+  exitIpSnapshot: getExitIpSnapshot,
+  exitIpScan: scanExitIp,
+  exitIpCancelScan: cancelExitIpScan,
+  exitIpPin: pinExitIp,
+  exitIpUnpin: unpinExitIp
 }
 
 const syncHandlers: Record<string, SyncFn> = {

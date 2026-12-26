@@ -5,6 +5,12 @@
 
 <h3 align="center">Another <a href="https://github.com/MetaCubeX/mihomo">Mihomo</a> GUI</h3>
 
+> **MihomoExit fork**：本仓库是 [Clash Party](https://github.com/mihomo-party-org/clash-party) 的 GPL-3.0 衍生 fork，
+> 新增「出口 IP 选择」功能：枚举节点域名的出口 IP 池、并行探测判定每个出口 IP，并把选中的出口 IP 写入运行时配置的
+> `hosts` 固定下来（订阅更新/热重载/重启后自动重建）。设计、用法与验证见 [docs/exit-ip-picker.md](docs/exit-ip-picker.md)
+> 与 [docs/exit-ip-research.md](docs/exit-ip-research.md)。fork 的打包/开发数据目录为 `%APPDATA%\MihomoExit` /
+> `%APPDATA%\mihomoexit-dev`，与 Clash Party 正式版（`%APPDATA%\mihomo-party`）相互隔离。
+
 <p align="center">
   <a href="https://github.com/mihomo-party-org/clash-party/releases">
     <img src="https://img.shields.io/github/release/mihomo-party-org/clash-party/all.svg">

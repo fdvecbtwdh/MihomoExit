@@ -37,7 +37,8 @@ export const DEFAULT_SIDER_ORDER: SiderCardKey[] = [
   'log',
   'substore',
   'network',
-  'usage'
+  'usage',
+  'exitIp'
 ]
 
 export const DEFAULT_NETWORK_INFO_CARD_ORDER: NetworkInfoCardKey[] = ['ip', 'topology', 'latency']

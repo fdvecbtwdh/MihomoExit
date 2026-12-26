@@ -18,6 +18,7 @@ type SiderCardKey =
   | 'substore'
   | 'network'
   | 'usage'
+  | 'exitIp'
 type NetworkInfoCardKey = 'ip' | 'topology' | 'latency'
 type AppTheme = 'system' | 'light' | 'dark'
 type MihomoGroupType = 'Selector' | 'URLTest' | 'Fallback' | 'LoadBalance' | 'Relay'
@@ -318,6 +319,7 @@ interface IAppConfig {
   disableHardwareAcceleration?: boolean
   connectionCardStatus?: CardStatus
   dnsCardStatus?: CardStatus
+  exitIpCardStatus?: CardStatus
   logCardStatus?: CardStatus
   hideConnectionCardWave?: boolean
   pauseSSID?: string[]
