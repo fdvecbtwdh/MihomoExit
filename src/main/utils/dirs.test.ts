@@ -75,9 +75,9 @@ describe('configureAppPaths', () => {
     const { configureAppPaths } = await import('./dirs')
     configureAppPaths()
 
-    expect(setName).toHaveBeenCalledWith('mihomo-party-dev')
-    expect(paths.userData).toBe(path.join(appDataDir, 'mihomo-party-dev'))
-    expect(paths.sessionData).toBe(path.join(appDataDir, 'mihomo-party-dev', 'cache'))
+    expect(setName).toHaveBeenCalledWith('mihomoexit-dev')
+    expect(paths.userData).toBe(path.join(appDataDir, 'mihomoexit-dev'))
+    expect(paths.sessionData).toBe(path.join(appDataDir, 'mihomoexit-dev', 'cache'))
   })
 
   it('leaves packaged stable and dev-release builds on production paths', async () => {
@@ -95,7 +95,7 @@ describe('configureAppPaths', () => {
     const { configureAppPaths } = await import('./dirs')
     configureAppPaths()
 
-    expect(setName).toHaveBeenCalledWith('mihomo-party-dev')
+    expect(setName).toHaveBeenCalledWith('mihomoexit-dev')
     expect(paths.userData).toBe(path.join(exeDir, 'data'))
     expect(paths.sessionData).toBe(path.join(exeDir, 'data', 'cache'))
     expect(setPath).toHaveBeenLastCalledWith('sessionData', path.join(exeDir, 'data', 'cache'))

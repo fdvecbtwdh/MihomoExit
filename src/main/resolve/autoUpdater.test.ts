@@ -51,7 +51,7 @@ function setPlatform(platform: NodeJS.Platform): void {
 }
 
 function installerPath(version: string): string {
-  return path.join('/updates', `clash-party-windows-${version}-${process.arch}-setup.exe`)
+  return path.join('/updates', `mihomoexit-windows-${version}-${process.arch}-setup.exe`)
 }
 
 beforeEach(async () => {

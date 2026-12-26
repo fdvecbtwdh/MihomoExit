@@ -1,7 +1,8 @@
 {
   "name": "mihomo-party",
+  "productName": "MihomoExit",
   "version": "2.0.6",
-  "description": "Clash Party",
+  "description": "MihomoExit (fork of Clash Party) with exit IP picker",
   "type": "module",
   "main": "./out/main/index.js",
   "author": "mihomo-party-org",

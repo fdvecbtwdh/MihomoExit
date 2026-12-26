@@ -13,13 +13,13 @@ function portableDataDir(): string {
   return path.join(exeDir(), 'data')
 }
 
-// 本地 Electron.app 使用独立的应用名和数据目录，避免开发时访问正式版的
-// `mihomo-party Safe Storage` Keychain item 或修改正式配置。已打包的 dev 预发行版
-// 仍与正式版共享身份和数据，保持原有滚动升级路径。
+// 本地未打包运行（pnpm dev / electron-vite）使用独立的应用名和数据目录，
+// 避免访问正式版 Clash Party（%APPDATA%\mihomo-party）的配置、Keychain item 或
+// 与主人正在运行的客户端冲突。MihomoExit 打包版使用 productName（%APPDATA%\MihomoExit）。
 export function configureAppPaths(): void {
   if (!app.isPackaged) {
-    app.setName('mihomo-party-dev')
-    app.setPath('userData', path.join(app.getPath('appData'), 'mihomo-party-dev'))
+    app.setName('mihomoexit-dev')
+    app.setPath('userData', path.join(app.getPath('appData'), 'mihomoexit-dev'))
   }
 
   // portable 模式始终拥有最高优先级。
@@ -194,6 +194,10 @@ export function overrideDir(): string {
 
 export function overrideConfigPath(): string {
   return path.join(dataDir(), 'override.yaml')
+}
+
+export function exitIpPinsPath(): string {
+  return path.join(dataDir(), 'exit-ip-pins.json')
 }
 
 export function overridePath(id: string, ext: 'js' | 'yaml' | 'log'): string {

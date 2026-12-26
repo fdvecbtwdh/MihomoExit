@@ -1,5 +1,5 @@
-appId: party.mihomo.app
-productName: Clash Party
+appId: org.mihomoexit.app
+productName: MihomoExit
 directories:
   buildResources: build
 files:
@@ -38,9 +38,9 @@ win:
   target:
     - nsis
     - 7z
-  artifactName: clash-party-windows-${version}-${arch}-portable.${ext}
+  artifactName: mihomoexit-windows-${version}-${arch}-portable.${ext}
 nsis:
-  artifactName: clash-party-windows-${version}-${arch}-setup.${ext}
+  artifactName: mihomoexit-windows-${version}-${arch}-setup.${ext}
   uninstallDisplayName: ${productName}
   allowToChangeInstallationDirectory: true
   oneClick: false
@@ -63,7 +63,7 @@ mac:
     - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
     - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
   notarize: false
-  artifactName: clash-party-macos-${version}-${arch}.${ext}
+  artifactName: mihomoexit-macos-${version}-${arch}.${ext}
 pkg:
   allowAnywhere: false
   allowCurrentUserHome: false
@@ -98,7 +98,7 @@ linux:
     - tar.gz
   maintainer: mihomo-party-org
   category: Utility
-  artifactName: clash-party-linux-${version}-${arch}.${ext}
+  artifactName: mihomoexit-linux-${version}-${arch}.${ext}
 deb:
   afterInstall: 'build/linux/postinst'
   afterRemove: 'build/linux/postuninst'
