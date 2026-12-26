@@ -120,7 +120,7 @@ pnpm build:win
 - 固定后主内核会热重载一次（短暂断开现有连接），重载后自动恢复各 Selector 组的选中节点。
 - 如果订阅/受控配置本身写了同名 `hosts` 条目，固定期间以 pin 为准；取消固定后恢复原条目。
 - 扫描时临时核心与主内核共用同一份 mihomo 可执行文件；每次扫描会对每个候选 IP 请求目标站点 1 次 + ipify 1 次，不要频繁扫描。
-- 自动更新源已指向 fork 仓库（`fdvecbtwdh/MihomoExit`），fork 未发 Release 前「检查更新」会失败（不会把上游版本装回来）。
+- 自动更新源已指向 fork 仓库（`fdvecbtwdh/MihomoExit`），由 `.github/workflows/build.yml` 的自动构建发布 `v<version>` Release；还没发过 Release 时「检查更新」会失败（不会把上游版本装回来）。
 - 上游更新同步：`git fetch upstream && git rebase upstream/smart_core`（fork 的改动集中在 `src/main/exitIp/`、`src/shared/exitIp.ts`、
   页面与侧边栏注册，以及 `factory.ts` 的一处合并调用，冲突面较小）。
 - 许可证：上游 Clash Party 为 GPL-3.0，本 fork 同样以 GPL-3.0 发布，保留原 `LICENSE` 与版权声明。
