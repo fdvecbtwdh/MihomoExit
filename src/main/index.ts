@@ -47,6 +47,7 @@ import {
 import { configureAppPaths } from './utils/dirs'
 import { setTrafficUsageEnabled } from './traffic/recorder'
 import { stopMcpServer, syncMcpServer } from './mcp'
+import { initExitIpAutoScheduler } from './exitIp/service'
 
 async function getWindowsPowerShellMajorVersion(): Promise<number | null> {
   // 仅 PS 3.0+ 写入 \3\ 键（\1\ 键恒为 2.0，不可用）。
@@ -361,6 +362,9 @@ app
               ),
               checkAdminRestartForTun().catch((e) =>
                 mainLogger.warn('Failed admin-restart-for-tun follow-up', e)
+              ),
+              initExitIpAutoScheduler().catch((e) =>
+                mainLogger.warn('Failed to init exit IP auto scheduler', e)
               )
             ])
           })

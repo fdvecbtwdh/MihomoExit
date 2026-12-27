@@ -200,6 +200,10 @@ export function exitIpPinsPath(): string {
   return path.join(dataDir(), 'exit-ip-pins.json')
 }
 
+export function exitIpPresetsPath(): string {
+  return path.join(dataDir(), 'exit-ip-presets.json')
+}
+
 export function overridePath(id: string, ext: 'js' | 'yaml' | 'log'): string {
   return path.join(overrideDir(), `${id}.${ext}`)
 }

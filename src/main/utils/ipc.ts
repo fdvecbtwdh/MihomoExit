@@ -173,10 +173,17 @@ import {
   exportLocalConfig
 } from '../local/service'
 import {
+  cancelExitIpAutoScan,
   cancelExitIpScan,
+  deleteExitIpPreset,
   getExitIpSnapshot,
+  inspectExitIpTarget,
+  patrolExitIpsNow,
   pinExitIp,
+  saveExitIpPreset,
+  scanAllExitIps,
   scanExitIp,
+  setExitIpAuto,
   unpinExitIp
 } from '../exitIp/service'
 import { getImageDataURL } from './image'
@@ -460,7 +467,14 @@ const asyncHandlers: Record<string, AsyncFn> = {
   exitIpScan: scanExitIp,
   exitIpCancelScan: cancelExitIpScan,
   exitIpPin: pinExitIp,
-  exitIpUnpin: unpinExitIp
+  exitIpUnpin: unpinExitIp,
+  exitIpScanAll: scanAllExitIps,
+  exitIpCancelAutoScan: cancelExitIpAutoScan,
+  exitIpSetAuto: setExitIpAuto,
+  exitIpPatrolNow: patrolExitIpsNow,
+  exitIpSavePreset: saveExitIpPreset,
+  exitIpDeletePreset: deleteExitIpPreset,
+  exitIpInspectTarget: inspectExitIpTarget
 }
 
 const syncHandlers: Record<string, SyncFn> = {

@@ -200,7 +200,14 @@ const validInvokeChannels = [
   'exitIpScan',
   'exitIpCancelScan',
   'exitIpPin',
-  'exitIpUnpin'
+  'exitIpUnpin',
+  'exitIpScanAll',
+  'exitIpCancelAutoScan',
+  'exitIpSetAuto',
+  'exitIpPatrolNow',
+  'exitIpSavePreset',
+  'exitIpDeletePreset',
+  'exitIpInspectTarget'
 ] as const
 
 // 允许的 on/removeListener channels 白名单

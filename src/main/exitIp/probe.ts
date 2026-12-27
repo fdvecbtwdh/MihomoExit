@@ -2,10 +2,17 @@
 // 分类规则与原型 Ehentai-Node-Checker/ehentai_probe.py 一致（纯函数，便于单测）。
 import { isIP } from 'net'
 import { ProxyAgent, request } from 'undici'
-import type { ExitIpProbeResult, ExitIpProbeTarget } from '../../shared/exitIp'
+import {
+  detectExitIpCloudflareChallenge,
+  type ExitIpPresetInput,
+  type ExitIpProbeResult,
+  type ExitIpProbeTarget,
+  type ExitIpTargetInspectResult
+} from '../../shared/exitIp'
 
 export const EXIT_IP_CHECK_URL = 'https://api.ipify.org?format=json'
 export const EXIT_IP_MAX_BODY_BYTES = 32 * 1024
+export const EXIT_IP_INSPECT_MAX_BODY_BYTES = 64 * 1024
 export const EXIT_IP_BROWSER_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 
@@ -49,7 +56,17 @@ function headerValue(headers: HeaderMap, name: string): string {
   return ''
 }
 
-/** 把一次 HTTP 响应映射为 ok / banned / blocked / failed。 */
+function statusOkForTarget(target: ExitIpProbeTarget, code: number): boolean {
+  if (code < 200 || code >= 400) return false
+  if (Array.isArray(target.okStatuses) && target.okStatuses.length > 0) {
+    return target.okStatuses.includes(code)
+  }
+  // 不跟随重定向时，3xx 只是跳转指令（可能指向登录/挑战页），不能直接当作可用
+  if (target.followRedirects === false && code >= 300) return false
+  return true
+}
+
+/** 把一次 HTTP 响应映射为 ok / banned / blocked / failed；顺序：banned → blocked → ok。 */
 export function classifyExitIpResponse(
   target: ExitIpProbeTarget,
   statusCode: number | null | undefined,
@@ -67,7 +84,7 @@ export function classifyExitIpResponse(
   const status = code || null
   const base: ExitIpClassifyResult = { state: 'failed', ok: false, status, error: '', detail: '' }
 
-  // 1) IP 限流页：通常也是 HTTP 200，必须在 ok 之前判断
+  // 1) IP 限流/封禁页：通常也是 HTTP 200，必须在 blocked / ok 之前判断
   const bannedMarker = target.bannedKeywords.find((marker) => marker && lower.includes(marker))
   if (bannedMarker) {
     const expires = text.match(/the ban expires in[^.<]*/i)
@@ -79,36 +96,39 @@ export function classifyExitIpResponse(
     }
   }
 
-  // 2) 拦截：403 / 429、cf-mitigated: challenge、503 + cloudflare、挑战页关键词
+  // 2) 拦截：403 / 429、cf-mitigated: challenge、503 + cloudflare、挑战页关键词、自定义拦截关键词
   const server = headerValue(headers, 'server').toLowerCase()
   const mitigated = headerValue(headers, 'cf-mitigated').trim().toLowerCase()
-  const challengeBody = target.blockedKeywords.some((marker) => marker && lower.includes(marker))
-  const blocked =
-    code === 403 ||
-    code === 429 ||
-    mitigated === 'challenge' ||
-    (code === 503 && server.includes('cloudflare')) ||
-    challengeBody
+  const cf = detectExitIpCloudflareChallenge({
+    status: code,
+    server,
+    cfMitigated: mitigated,
+    body: text,
+    enabled: target.cfChallengeDetection !== false
+  })
+  const blockedKeyword = target.blockedKeywords.find((marker) => marker && lower.includes(marker))
+  const blocked = code === 403 || code === 429 || cf.detected || Boolean(blockedKeyword)
   if (blocked) {
+    // 仅用于错误标签（不参与判定）：cf-ray 在正常 Cloudflare 站点也会出现
     const cfLike =
+      cf.detected ||
+      mitigated.includes('challenge') ||
       server.includes('cloudflare') ||
-      mitigated === 'challenge' ||
-      challengeBody ||
       Boolean(headerValue(headers, 'cf-ray'))
     return {
       ...base,
       state: 'blocked',
-      error: cfLike ? 'Cloudflare challenge' : `HTTP ${code}`,
-      detail: snippet(text)
+      error: cfLike ? 'Cloudflare challenge' : code ? `HTTP ${code}` : 'Blocked',
+      detail: cf.detected ? snippet(`${cf.reason} · ${text}`) : snippet(text)
     }
   }
 
   // 3) 正常页面
-  if (
-    code >= 200 &&
-    code < 400 &&
-    target.okKeywords.some((marker) => marker && lower.includes(marker))
-  ) {
+  const keywordOk =
+    !target.okKeywords || target.okKeywords.length === 0
+      ? true
+      : target.okKeywords.some((marker) => marker && lower.includes(marker))
+  if (statusOkForTarget(target, code) && keywordOk) {
     return { ...base, state: 'ok', ok: true }
   }
 
@@ -227,7 +247,7 @@ export async function probeExitIpUrl(
       },
       headersTimeout: timeoutMs,
       bodyTimeout: timeoutMs,
-      maxRedirections: 3
+      maxRedirections: target.followRedirects === false ? 0 : 3
     })
     const body = await readBodyLimited(
       res.body as AsyncIterable<Uint8Array> & { destroy?: () => void },
@@ -310,5 +330,236 @@ export function pendingExitIpResult(): ExitIpProbeResult {
     detail: '',
     egressIp: '',
     egressOk: false
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 快捷生成预设：抓取一次响应，识别状态 / 标题 / Cloudflare 标记 / 候选关键词
+// ---------------------------------------------------------------------------
+
+function decodeHtmlEntities(text: string): string {
+  return text
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => {
+      const code = parseInt(hex, 16)
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : ''
+    })
+    .replace(/&#(\d+);/g, (_, dec: string) => {
+      const code = parseInt(dec, 10)
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : ''
+    })
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+}
+
+function extractTitle(text: string): string {
+  const match = text.match(/<title[^>]*>([\s\S]*?)<\/title>/i)
+  if (!match) return ''
+  return decodeHtmlEntities(match[1].replace(/<[^>]*>/g, ' '))
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120)
+}
+
+const INSPECT_STOP_WORDS = new Set([
+  'the',
+  'and',
+  'for',
+  'you',
+  'your',
+  'with',
+  'this',
+  'that',
+  'are',
+  'from',
+  'have',
+  'has',
+  'was',
+  'were',
+  'can',
+  'will',
+  'not',
+  'but',
+  'all',
+  'any',
+  'our',
+  'its',
+  'page',
+  'home',
+  'site',
+  'website',
+  'official',
+  'welcome',
+  'just',
+  'moment',
+  'attention',
+  'required',
+  'checking',
+  'browser',
+  'verify',
+  'human',
+  'cloudflare',
+  'http'
+])
+
+function hostKeywordOf(url: string): string {
+  try {
+    const parsed = new URL(url)
+    const labels = parsed.hostname.toLowerCase().split('.').filter(Boolean)
+    if (labels.length >= 2) return labels[labels.length - 2]
+    return labels[0] || parsed.hostname.toLowerCase()
+  } catch {
+    return url
+  }
+}
+
+function collectInspectKeywords(url: string, title: string, blocked: boolean): string[] {
+  const out: string[] = []
+  const push = (value: string): void => {
+    const text = value.trim().toLowerCase()
+    if (!text || text.length < 2 || text.length > 40) return
+    if (out.includes(text)) return
+    out.push(text)
+  }
+  push(hostKeywordOf(url))
+  if (!blocked) {
+    for (const token of title.toLowerCase().split(/[^a-z0-9\u4e00-\u9fff]+/)) {
+      if (token.length < 3 || token.length > 24) continue
+      if (INSPECT_STOP_WORDS.has(token)) continue
+      push(token)
+      if (out.length >= 5) break
+    }
+  }
+  return out
+}
+
+export interface ExitIpInspectInput {
+  url: string
+  status: number | null
+  headers: HeaderMap
+  body: string
+  via: 'proxy' | 'direct'
+  delayMs: number | null
+  error?: string
+}
+
+/** 纯函数：把一次抓取响应整理成预填表单 + 诊断信息。 */
+export function buildExitIpInspectResult(input: ExitIpInspectInput): ExitIpTargetInspectResult {
+  const url = String(input.url || '').trim()
+  const body = String(input.body || '')
+  const status = input.status && Number.isFinite(input.status) ? Number(input.status) : null
+  const server = headerValue(input.headers, 'server')
+  const cfMitigated = headerValue(input.headers, 'cf-mitigated')
+  const title = extractTitle(body)
+  const hostKeyword = hostKeywordOf(url)
+  const base: ExitIpTargetInspectResult = {
+    url,
+    status,
+    title,
+    server,
+    cfMitigated,
+    blocked: false,
+    blockedReason: '',
+    via: input.via,
+    delayMs: input.delayMs,
+    keywords: [],
+    suggested: null,
+    error: ''
+  }
+  if (input.error || status === null) {
+    return {
+      ...base,
+      error: input.error || 'No response',
+      keywords: [],
+      suggested: {
+        name: hostKeyword,
+        url,
+        okKeywords: [],
+        bannedKeywords: [],
+        blockedKeywords: [],
+        okStatuses: [],
+        followRedirects: true,
+        cfChallengeDetection: true
+      }
+    }
+  }
+  const cf = detectExitIpCloudflareChallenge({
+    status,
+    server,
+    cfMitigated,
+    body,
+    enabled: true
+  })
+  const statusBlocked = status === 403 || status === 429
+  const blocked = statusBlocked || cf.detected
+  const blockedReason = cf.detected ? cf.reason : statusBlocked ? `HTTP ${status}` : ''
+  // JSON / 纯文本接口没有标题，不猜关键词（只按状态码 + CF 拦截判定）
+  const htmlLike = /<html|<head|<body|<title/i.test(body)
+  const keywords = htmlLike || title ? collectInspectKeywords(url, title, blocked) : []
+  const suggested: ExitIpPresetInput = {
+    name: hostKeyword,
+    url,
+    okKeywords: keywords,
+    bannedKeywords: [],
+    blockedKeywords: cf.detected && cf.marker && cf.marker !== '503' ? [cf.marker] : [],
+    okStatuses: [],
+    followRedirects: true,
+    cfChallengeDetection: true
+  }
+  return { ...base, blocked, blockedReason, keywords, suggested }
+}
+
+/** 经主内核 mixed 端口（port > 0）或直连抓取一次目标 URL，生成预设建议；不抛异常。 */
+export async function inspectExitIpTargetUrl(
+  url: string,
+  options: { port?: number; timeoutMs: number }
+): Promise<ExitIpTargetInspectResult> {
+  const timeoutMs = Math.max(1000, options.timeoutMs)
+  const port = options.port && options.port > 0 ? options.port : 0
+  const via: 'proxy' | 'direct' = port > 0 ? 'proxy' : 'direct'
+  const agent = port > 0 ? createProxyAgent(port, timeoutMs) : undefined
+  const started = Date.now()
+  try {
+    const res = await request(url, {
+      dispatcher: agent,
+      method: 'GET',
+      headers: {
+        'user-agent': EXIT_IP_BROWSER_UA,
+        accept: 'text/html,application/xhtml+xml,application/json,application/xml;q=0.9,*/*;q=0.8',
+        'accept-language': 'zh-CN,zh;q=0.9,en;q=0.8',
+        connection: 'close'
+      },
+      headersTimeout: timeoutMs,
+      bodyTimeout: timeoutMs,
+      maxRedirections: 3
+    })
+    const body = await readBodyLimited(
+      res.body as AsyncIterable<Uint8Array> & { destroy?: () => void },
+      EXIT_IP_INSPECT_MAX_BODY_BYTES
+    )
+    return buildExitIpInspectResult({
+      url,
+      status: res.statusCode,
+      headers: res.headers,
+      body,
+      via,
+      delayMs: Date.now() - started
+    })
+  } catch (error) {
+    const classified = classifyExitIpError(error)
+    return buildExitIpInspectResult({
+      url,
+      status: null,
+      headers: undefined,
+      body: '',
+      via,
+      delayMs: Date.now() - started,
+      error: classified.error
+    })
+  } finally {
+    if (agent) await closeAgent(agent)
   }
 }

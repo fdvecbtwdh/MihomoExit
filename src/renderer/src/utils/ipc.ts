@@ -8,9 +8,15 @@ import type {
   TrafficUsageOverview
 } from '../../../shared/trafficUsage'
 import type {
+  ExitIpAutoScanRequest,
+  ExitIpInspectRequest,
   ExitIpPinRequest,
+  ExitIpPresetDeleteRequest,
+  ExitIpPresetInput,
   ExitIpScanRequest,
+  ExitIpSetAutoRequest,
   ExitIpSnapshot,
+  ExitIpTargetInspectResult,
   ExitIpUnpinRequest
 } from '../../../shared/exitIp'
 
@@ -296,6 +302,13 @@ interface IpcApi {
   exitIpCancelScan: () => Promise<ExitIpSnapshot>
   exitIpPin: (request: ExitIpPinRequest) => Promise<ExitIpSnapshot>
   exitIpUnpin: (request: ExitIpUnpinRequest) => Promise<ExitIpSnapshot>
+  exitIpScanAll: (request: ExitIpAutoScanRequest) => Promise<ExitIpSnapshot>
+  exitIpCancelAutoScan: () => Promise<ExitIpSnapshot>
+  exitIpSetAuto: (request: ExitIpSetAutoRequest) => Promise<ExitIpSnapshot>
+  exitIpPatrolNow: () => Promise<ExitIpSnapshot>
+  exitIpSavePreset: (request: ExitIpPresetInput) => Promise<ExitIpSnapshot>
+  exitIpDeletePreset: (request: ExitIpPresetDeleteRequest) => Promise<ExitIpSnapshot>
+  exitIpInspectTarget: (request: ExitIpInspectRequest) => Promise<ExitIpTargetInspectResult>
 }
 
 // 使用 Proxy 自动生成 IPC 调用
@@ -500,7 +513,14 @@ export const {
   exitIpScan,
   exitIpCancelScan,
   exitIpPin,
-  exitIpUnpin
+  exitIpUnpin,
+  exitIpScanAll,
+  exitIpCancelAutoScan,
+  exitIpSetAuto,
+  exitIpPatrolNow,
+  exitIpSavePreset,
+  exitIpDeletePreset,
+  exitIpInspectTarget
 } = ipc
 
 // platform 需要重命名导出
