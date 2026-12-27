@@ -42,6 +42,7 @@
 - **固定状态与取消**：固定列表逐项显示生效状态——只有当某个 Selector 组当前选中的节点 `server` 正是该固定域名时，才经主内核的 mixed 端口实际请求 `api.ipify.org` 与固定 IP 比对（生效中 / 未生效 / 未校验，10 秒缓存）；可单个「取消固定」或「取消全部固定」。
 - **Fork 身份与数据隔离**：`productName: MihomoExit`、`appId: org.mihomoexit.app`，安装包 / 便携包文件名为 `mihomoexit-windows-<version>-<arch>-setup.exe` / `-portable.7z`；打包版数据目录为 `%APPDATA%\MihomoExit`（便携版为解压目录下的 `data`），未打包的开发运行用 `%APPDATA%\mihomoexit-dev`，不会读写原版 Clash Party 的 `%APPDATA%\mihomo-party`。
 - **自动更新源指向本 fork**：检查更新读取本仓库 `releases/latest/download/latest.yml`，安装包从本仓库 `releases/download/v<version>/` 下载，优先用 GitHub API 返回的资产 SHA-256 校验（取不到时回退到发布里的 `<文件名>.sha256`），不会把上游 Clash Party 装回来。
+- **Windows 安装器（NSIS）不误伤原版 Clash Party**：安装 / 卸载 / 自动更新时只按安装目录路径前缀（`$INSTDIR`）识别并关闭 MihomoExit 自己的进程（主程序 `MihomoExit.exe`、`resources\sidecar` 下的 `mihomo*.exe` 内核、`resources\files\TrafficMonitor`），不再按映像名全局匹配 `mihomo.exe` / `TrafficMonitor.exe`。因此本机同时运行原版 Clash Party 时，安装器不会再误报「MihomoExit 正在运行」而中止（旧版会卡在退出码 2，甚至把 Clash Party 内核一起杀掉）。安装器为按机器安装（`C:\Program Files\MihomoExit`，需要管理员权限），支持交互安装、`/S` 静默安装、`/D=<目录>` 指定安装目录；自动更新用 `/S --updated --force-run` 静默升级并在结束后重启应用。
 - **不要和原版 Clash Party 同时开**：原版以管理员身份运行时，它的高权限内核检查会让非管理员启动的 MihomoExit 报错退出，上游的管道清理也可能误杀原版内核；单独使用 MihomoExit 没有这个问题。
 - **上游原有功能未改**：订阅、策略组、规则、TUN、覆写、Sub-Store、MCP 等均沿用上游。
 
